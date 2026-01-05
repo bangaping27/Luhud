@@ -12,6 +12,7 @@ import (
 
 	"github.com/apingbos/luhud/internal/alert"
 	"github.com/apingbos/luhud/internal/api"
+	"github.com/apingbos/luhud/internal/auth"
 	"github.com/apingbos/luhud/internal/monitor"
 	"github.com/apingbos/luhud/internal/store"
 	"github.com/go-chi/chi/v5"
@@ -75,6 +76,16 @@ func main() {
 	// API Server
 	apiSrv := api.NewServer(s)
 
+	// Initialize Auth
+	jwtSecret := os.Getenv("JWT_SECRET")
+	if jwtSecret == "" {
+		jwtSecret = "your-secret-key-change-this-in-production" // fallback for dev
+	}
+	
+	authRepo := auth.NewRepository(s.DB())
+	authSvc := auth.NewService(authRepo, jwtSecret)
+	authHandler := auth.NewHandler(authSvc)
+
 	// Health Checks
 	r.Get("/healthz", func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
@@ -84,7 +95,33 @@ func main() {
 	// Metrics
 	r.Handle("/metrics", promhttp.Handler())
 
-	// Mount dashboard and UI routes at root
+	// Serve static files
+	fileServer := http.FileServer(http.Dir("web"))
+	r.Handle("/assets/*", http.StripPrefix("/assets/", fileServer))
+	r.Handle("/login.html", fileServer)
+	r.Handle("/register.html", fileServer)
+	r.Handle("/index.html", fileServer)
+	r.Handle("/styles.css", fileServer)
+	r.Handle("/script.js", fileServer)
+
+	// Auth Routes (public)
+	r.Post("/api/v1/auth/register", authHandler.Register)
+	r.Post("/api/v1/auth/login", authHandler.Login)
+	r.Post("/api/v1/auth/logout", authHandler.Logout)
+
+	// Protected Routes
+	r.Group(func(protected chi.Router) {
+		protected.Use(authHandler.AuthMiddleware)
+		
+		// User Info
+		protected.Get("/api/v1/auth/me", authHandler.Me)
+		
+		// Dashboard and services (protected)
+		protected.Mount("/dashboard", apiSrv.Routes())
+		protected.Mount("/api/v1/services", apiSrv.Routes())
+	})
+	
+	// Mount public dashboard at root
 	r.Mount("/", apiSrv.Routes())
 	
 	// Also mount API v1 for clarity (will overlap with root mounting but that's ok)

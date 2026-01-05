@@ -24,6 +24,7 @@ type Store interface {
 	GetLatestResults(ctx context.Context, serviceID uuid.UUID, limit int) ([]ServiceCheckResult, error)
 
 	// Admin/Config operations
+	DB() *sqlx.DB
 	Close() error
 }
 
@@ -46,6 +47,10 @@ func NewStore(dbConn, redisAddr string) (Store, error) {
 		db:  db,
 		rdb: rdb,
 	}, nil
+}
+
+func (s *pgStore) DB() *sqlx.DB {
+	return s.db
 }
 
 func (s *pgStore) Close() error {
