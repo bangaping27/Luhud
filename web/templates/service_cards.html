@@ -1,0 +1,28 @@
+{{range .}}
+<div class="glass rounded-xl p-6 hover:border-slate-600 transition group">
+    <div class="flex justify-between items-start mb-4">
+        <div class="flex items-center space-x-3">
+            <div class="w-2 h-2 rounded-full {{if eq .LastStatus "HEALTHY"}}bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)] pulse{{else if eq .LastStatus "DEGRADED"}}bg-amber-500{{else}}bg-rose-500 shadow-[0_0_8px_rgba(239,68,68,0.5)] pulse{{end}}"></div>
+            <h3 class="font-bold text-white group-hover:text-indigo-400 transition">{{.Name}}</h3>
+        </div>
+        <span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded {{if eq .LastStatus "HEALTHY"}}bg-emerald-500/10 text-emerald-400{{else if eq .LastStatus "DEGRADED"}}bg-amber-500/10 text-amber-400{{else}}bg-rose-500/10 text-rose-400{{end}}">
+            {{.LastStatus}}
+        </span>
+    </div>
+    
+    <div class="space-y-3">
+        <div class="flex justify-between text-xs">
+            <span class="text-slate-500">Target</span>
+            <span class="text-slate-300 font-mono">{{.Target}}</span>
+        </div>
+        <div class="flex justify-between text-xs">
+            <span class="text-slate-500">Type</span>
+            <span class="text-slate-400">{{.Type}}</span>
+        </div>
+        <div class="flex justify-between text-xs border-t border-slate-800 pt-3 mt-3">
+            <span class="text-slate-500">Last Checked</span>
+            <span class="text-slate-400">{{.LastChecked.Format "15:04:05"}}</span>
+        </div>
+    </div>
+</div>
+{{end}}

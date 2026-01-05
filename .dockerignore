@@ -1,0 +1,10 @@
+.git
+.env
+bin/
+tmp/
+*.exe
+*.test
+vendor/
+Dockerfile
+docker-compose.yml
+node_modules/
